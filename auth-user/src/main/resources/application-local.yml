@@ -9,10 +9,13 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: auth_user
     show-sql: false
   flyway:
     enabled: true
     locations: classpath:db/migration
+    schemas: [auth_user]
+    default-schema: auth_user
 
 server:
   port: 8081

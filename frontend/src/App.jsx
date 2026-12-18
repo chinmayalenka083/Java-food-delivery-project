@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { api } from "./api";
 import { useAuth } from "./context/useAuth";
+import Login from "./pages/Login";
+import SignUp from "./pages/SignUp";
 
 const categories = [
   { name: "Pizza", emoji: "🍕", gradient: "sunset" },
@@ -22,7 +25,7 @@ const restaurants = [
     type: "Non-Veg",
     featured: true,
     image:
-      "https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1563379091339-03246963d96c?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: 2,
@@ -34,7 +37,7 @@ const restaurants = [
     type: "Veg",
     featured: true,
     image:
-      "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: 3,
@@ -46,7 +49,7 @@ const restaurants = [
     type: "Veg",
     featured: true,
     image:
-      "https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1604382354936-07c5d9983bd3?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: 4,
@@ -58,7 +61,7 @@ const restaurants = [
     type: "Non-Veg",
     featured: false,
     image:
-      "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: 5,
@@ -70,7 +73,7 @@ const restaurants = [
     type: "Non-Veg",
     featured: false,
     image:
-      "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=900&q=80",
   },
   {
     id: 6,
@@ -82,7 +85,7 @@ const restaurants = [
     type: "Veg",
     featured: false,
     image:
-      "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=80",
+        "https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=80",
   },
 ];
 
@@ -117,14 +120,42 @@ const timeSlots = ["8:00 AM - 9:30 AM", "12:00 PM - 1:30 PM", "7:00 PM - 8:30 PM
 const preferences = ["Veg", "Non-Veg", "Healthy"];
 
 function App() {
-  const { isAuthenticated, user, login, register, logout, loading: authLoading } = useAuth();
+  const { isAuthenticated } = useAuth();
+
+  return (
+      <BrowserRouter>
+        <Routes>
+          <Route
+              path="/"
+              element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />}
+          />
+          <Route
+              path="/login"
+              element={isAuthenticated ? <Navigate to="/home" replace /> : <Login />}
+          />
+          <Route
+              path="/signup"
+              element={isAuthenticated ? <Navigate to="/home" replace /> : <SignUp />}
+          />
+          <Route
+              path="/home"
+              element={isAuthenticated ? <HomePage /> : <Navigate to="/login" replace />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+  );
+}
+
+function HomePage() {
+  const { isAuthenticated, user, logout } = useAuth();
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({ rating: false, price: "All", type: "All" });
   const [restaurantData, setRestaurantData] = useState(restaurants);
   const [cart, setCart] = useState(null);
   const [orders, setOrders] = useState([]);
   const [subscriptions, setSubscriptions] = useState([]);
-  const [authDialog, setAuthDialog] = useState(null);
   const [statusMessage, setStatusMessage] = useState("");
   const [backendMode, setBackendMode] = useState("demo");
   const [mealConfig, setMealConfig] = useState({
@@ -134,7 +165,8 @@ function App() {
   });
 
   const monthlyPrice = useMemo(() => {
-    const preferenceFee = mealConfig.preference === "Healthy" ? 35 : mealConfig.preference === "Non-Veg" ? 25 : 0;
+    const preferenceFee =
+        mealConfig.preference === "Healthy" ? 35 : mealConfig.preference === "Non-Veg" ? 25 : 0;
     return (mealConfig.mealsPerDay * (129 + preferenceFee) * 30).toLocaleString("en-IN");
   }, [mealConfig]);
 
@@ -145,16 +177,16 @@ function App() {
       try {
         const backendRestaurants = await api.restaurant.getAll();
         const restaurantsWithMenu = await Promise.all(
-          backendRestaurants.map(async (restaurant, index) => {
-            let menu = [];
-            try {
-              menu = await api.restaurant.getMenu(restaurant.id);
-            } catch {
-              menu = [];
-            }
+            backendRestaurants.map(async (restaurant, index) => {
+              let menu = [];
+              try {
+                menu = await api.restaurant.getMenu(restaurant.id);
+              } catch {
+                menu = [];
+              }
 
-            return normalizeRestaurant(restaurant, index, menu);
-          })
+              return normalizeRestaurant(restaurant, index, menu);
+            })
         );
 
         if (!ignore && restaurantsWithMenu.length) {
@@ -215,28 +247,27 @@ function App() {
 
   const filteredRestaurants = useMemo(() => {
     return restaurantData
-      .filter((restaurant) => {
-        const matchesSearch = `${restaurant.name} ${restaurant.cuisine}`
-          .toLowerCase()
-          .includes(search.toLowerCase());
-        const matchesRating = !filters.rating || restaurant.rating >= 4.5;
-        const matchesType = filters.type === "All" || restaurant.type === filters.type;
-        const matchesPrice =
-          filters.price === "All" ||
-          (filters.price === "Under 500" && restaurant.priceForTwo < 500) ||
-          (filters.price === "500+" && restaurant.priceForTwo >= 500);
+        .filter((restaurant) => {
+          const matchesSearch = `${restaurant.name} ${restaurant.cuisine}`
+              .toLowerCase()
+              .includes(search.toLowerCase());
+          const matchesRating = !filters.rating || restaurant.rating >= 4.5;
+          const matchesType = filters.type === "All" || restaurant.type === filters.type;
+          const matchesPrice =
+              filters.price === "All" ||
+              (filters.price === "Under 500" && restaurant.priceForTwo < 500) ||
+              (filters.price === "500+" && restaurant.priceForTwo >= 500);
 
-        return matchesSearch && matchesRating && matchesType && matchesPrice;
-      })
-      .sort((a, b) => b.rating - a.rating);
+          return matchesSearch && matchesRating && matchesType && matchesPrice;
+        })
+        .sort((a, b) => b.rating - a.rating);
   }, [filters, restaurantData, search]);
 
   const cartCount = cart?.items?.reduce((total, item) => total + Number(item.quantity || 0), 0) || 0;
 
   const handleAddToCart = async (restaurant) => {
     if (!isAuthenticated) {
-      setAuthDialog("login");
-      setStatusMessage("Login first to add meals to your cart.");
+      navigate("/login");
       return;
     }
 
@@ -263,8 +294,7 @@ function App() {
 
   const handleSubscribe = async (plan) => {
     if (!isAuthenticated) {
-      setAuthDialog("signup");
-      setStatusMessage("Create an account or login to subscribe.");
+      navigate("/signup");
       return;
     }
 
@@ -283,255 +313,251 @@ function App() {
     }
   };
 
-  const handleAuthSubmit = async (mode, form) => {
-    if (mode === "signup") {
-      await register({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-      });
-    } else {
-      await login({
-        email: form.email.trim(),
-        password: form.password,
-      });
-    }
-
-    setAuthDialog(null);
-    setStatusMessage(mode === "signup" ? "Account created and connected." : "Logged in successfully.");
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
-    <div className="app-shell">
-      <Navbar
-        cartCount={cartCount}
-        isAuthenticated={isAuthenticated}
-        user={user}
-        onLogin={() => setAuthDialog("login")}
-        onSignup={() => setAuthDialog("signup")}
-        onLogout={logout}
-      />
+      <div className="app-shell">
+        <Navbar cartCount={cartCount} user={user} onLogout={handleLogout} />
 
-      <main>
-        <section id="home" className="hero-section">
-          <div className="hero-copy reveal">
-            <span className="eyebrow">Fresh food in minutes</span>
-            <h1>Order crave-worthy meals from top kitchens near you.</h1>
-            <p>
-              Discover restaurants, monthly meal packs, and free trial plans
-              built for busy weekdays and relaxed weekends.
-            </p>
+        <main>
+          <section id="home" className="hero-section">
+            <div className="hero-copy reveal">
+              <span className="eyebrow">Fresh food in minutes</span>
+              <h1>Order crave-worthy meals from top kitchens near you.</h1>
+              <p>
+                Discover restaurants, monthly meal packs, and free trial plans
+                built for busy weekdays and relaxed weekends.
+              </p>
 
-            <label className="search-bar">
-              <span>⌕</span>
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search restaurants, biryani, pizza, healthy bowls..."
+              <label className="search-bar">
+                <span>⌕</span>
+                <input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search restaurants, biryani, pizza, healthy bowls..."
+                />
+              </label>
+
+              <div className="hero-actions">
+                <a className="primary-action" href="#restaurants">Find food</a>
+                <a className="secondary-action" href="#subscription">View plans</a>
+              </div>
+
+              <div className={backendMode === "connected" ? "connection-pill live" : "connection-pill"}>
+                <span />
+                {backendMode === "connected"
+                    ? "Backend connected through API Gateway"
+                    : "Demo data active until backend is running"}
+              </div>
+            </div>
+
+            <div className="hero-visual reveal delay-one" aria-label="Food delivery highlights">
+              <img
+                  src="https://images.unsplash.com/photo-1543353071-10c8ba85a904?auto=format&fit=crop&w=900&q=80"
+                  alt="Assorted restaurant dishes"
               />
-            </label>
-
-            <div className="hero-actions">
-              <a className="primary-action" href="#restaurants">Find food</a>
-              <a className="secondary-action" href="#subscription">View plans</a>
+              <div className="floating-card delivery-card">
+                <strong>22 min</strong>
+                <span>Average delivery</span>
+              </div>
+              <div className="floating-card rating-card">
+                <strong>4.8 ★</strong>
+                <span>Top rated meals</span>
+              </div>
             </div>
+          </section>
 
-            <div className={backendMode === "connected" ? "connection-pill live" : "connection-pill"}>
-              <span />
-              {backendMode === "connected" ? "Backend connected through API Gateway" : "Demo data active until backend is running"}
-            </div>
-          </div>
-
-          <div className="hero-visual reveal delay-one" aria-label="Food delivery highlights">
-            <img
-              src="https://images.unsplash.com/photo-1543353071-10c8ba85a904?auto=format&fit=crop&w=900&q=80"
-              alt="Assorted restaurant dishes"
+          <section className="section-wrap">
+            <SectionHeader
+                eyebrow="Explore"
+                title="Popular categories"
+                text="Quick picks for every craving, mood, and meal time."
             />
-            <div className="floating-card delivery-card">
-              <strong>22 min</strong>
-              <span>Average delivery</span>
-            </div>
-            <div className="floating-card rating-card">
-              <strong>4.8 ★</strong>
-              <span>Top rated meals</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="section-wrap">
-          <SectionHeader
-            eyebrow="Explore"
-            title="Popular categories"
-            text="Quick picks for every craving, mood, and meal time."
-          />
-          <div className="category-grid">
-            {categories.map((category) => (
-              <button className={`category-card ${category.gradient}`} key={category.name}>
-                <span>{category.emoji}</span>
-                <strong>{category.name}</strong>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="section-wrap">
-          <SectionHeader
-            eyebrow="Featured"
-            title="Restaurants people reorder from"
-            text="High ratings, fast delivery, and reliable food quality."
-          />
-          <div className="restaurant-grid">
-            {restaurantData.filter((restaurant) => restaurant.featured).map((restaurant) => (
-              <RestaurantCard
-                restaurant={restaurant}
-                key={restaurant.id}
-                onAddToCart={handleAddToCart}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section id="subscription" className="subscription-section">
-          <SectionHeader
-            eyebrow="Subscriptions"
-            title="Food Subscription Plans"
-            text="Monthly plans with predictable pricing and fewer checkout steps."
-          />
-          <div className="plan-grid">
-            {plans.map((plan) => (
-              <PlanCard plan={plan} key={plan.name} onSubscribe={handleSubscribe} />
-            ))}
-          </div>
-        </section>
-
-        <section className="trial-banner">
-          <div>
-            <span className="eyebrow">No commitment</span>
-            <h2>Try 3 Days Free Trial</h2>
-            <p>Enjoy free delivery, curated meals, and plan upgrades before paying.</p>
-          </div>
-          <a className="primary-action dark" href="#meal-options">Start Free Trial</a>
-        </section>
-
-        <section id="meal-options" className="meal-builder section-wrap">
-          <SectionHeader
-            eyebrow="Customize"
-            title="Monthly Meal Option"
-            text="Tune your package by meals per day, food preference, and delivery slot."
-          />
-
-          <div className="builder-layout">
-            <div className="control-panel">
-              <ControlGroup label="Meals per day">
-                {[1, 2, 3].map((mealCount) => (
-                  <button
-                    className={mealConfig.mealsPerDay === mealCount ? "chip active" : "chip"}
-                    key={mealCount}
-                    onClick={() => setMealConfig((current) => ({ ...current, mealsPerDay: mealCount }))}
-                  >
-                    {mealCount}
+            <div className="category-grid">
+              {categories.map((category) => (
+                  <button className={`category-card ${category.gradient}`} key={category.name}>
+                    <span>{category.emoji}</span>
+                    <strong>{category.name}</strong>
                   </button>
-                ))}
-              </ControlGroup>
-
-              <ControlGroup label="Food preference">
-                {preferences.map((preference) => (
-                  <button
-                    className={mealConfig.preference === preference ? "chip active" : "chip"}
-                    key={preference}
-                    onClick={() => setMealConfig((current) => ({ ...current, preference }))}
-                  >
-                    {preference}
-                  </button>
-                ))}
-              </ControlGroup>
-
-              <ControlGroup label="Delivery time slot">
-                {timeSlots.map((slot) => (
-                  <button
-                    className={mealConfig.slot === slot ? "slot active" : "slot"}
-                    key={slot}
-                    onClick={() => setMealConfig((current) => ({ ...current, slot }))}
-                  >
-                    {slot}
-                  </button>
-                ))}
-              </ControlGroup>
+              ))}
             </div>
+          </section>
 
-            <aside className="price-panel">
-              <span className="eyebrow">Estimated monthly price</span>
-              <strong>₹{monthlyPrice}</strong>
-              <p>{mealConfig.mealsPerDay} meal(s) per day • {mealConfig.preference} • {mealConfig.slot}</p>
-              <button onClick={() => handleSubscribe({
-                id: `custom-${mealConfig.mealsPerDay}-${mealConfig.preference.toLowerCase()}`,
-                name: `${mealConfig.preference} Custom Meal Plan`,
-                price: Number(monthlyPrice.replace(/,/g, "")),
-                features: [
-                  `${mealConfig.mealsPerDay} meal(s) per day`,
-                  mealConfig.preference,
-                  mealConfig.slot,
-                ],
-              })}>
-                Subscribe Now
-              </button>
-            </aside>
-          </div>
-        </section>
+          <section className="section-wrap">
+            <SectionHeader
+                eyebrow="Featured"
+                title="Restaurants people reorder from"
+                text="High ratings, fast delivery, and reliable food quality."
+            />
+            <div className="restaurant-grid">
+              {restaurantData
+                  .filter((restaurant) => restaurant.featured)
+                  .map((restaurant) => (
+                      <RestaurantCard
+                          restaurant={restaurant}
+                          key={restaurant.id}
+                          onAddToCart={handleAddToCart}
+                      />
+                  ))}
+            </div>
+          </section>
 
-        {statusMessage && (
-          <div className="status-toast" role="status">
-            {statusMessage}
-            <button onClick={() => setStatusMessage("")}>Close</button>
-          </div>
-        )}
+          <section id="subscription" className="subscription-section">
+            <SectionHeader
+                eyebrow="Subscriptions"
+                title="Food Subscription Plans"
+                text="Monthly plans with predictable pricing and fewer checkout steps."
+            />
+            <div className="plan-grid">
+              {plans.map((plan) => (
+                  <PlanCard plan={plan} key={plan.name} onSubscribe={handleSubscribe} />
+              ))}
+            </div>
+          </section>
 
-        <section id="restaurants" className="section-wrap">
-          <SectionHeader
-            eyebrow="All restaurants"
-            title="Restaurant Listing"
-            text="Filter by rating, price, and dietary preference."
-          />
+          <section className="trial-banner">
+            <div>
+              <span className="eyebrow">No commitment</span>
+              <h2>Try 3 Days Free Trial</h2>
+              <p>Enjoy free delivery, curated meals, and plan upgrades before paying.</p>
+            </div>
+            <a className="primary-action dark" href="#meal-options">Start Free Trial</a>
+          </section>
 
-          <div className="filter-bar">
-            <button
-              className={filters.rating ? "filter active" : "filter"}
-              onClick={() => setFilters((current) => ({ ...current, rating: !current.rating }))}
-            >
-              Rating 4.5+
-            </button>
-            {["All", "Under 500", "500+"].map((price) => (
+          <section id="meal-options" className="meal-builder section-wrap">
+            <SectionHeader
+                eyebrow="Customize"
+                title="Monthly Meal Option"
+                text="Tune your package by meals per day, food preference, and delivery slot."
+            />
+
+            <div className="builder-layout">
+              <div className="control-panel">
+                <ControlGroup label="Meals per day">
+                  {[1, 2, 3].map((mealCount) => (
+                      <button
+                          className={mealConfig.mealsPerDay === mealCount ? "chip active" : "chip"}
+                          key={mealCount}
+                          onClick={() =>
+                              setMealConfig((current) => ({ ...current, mealsPerDay: mealCount }))
+                          }
+                      >
+                        {mealCount}
+                      </button>
+                  ))}
+                </ControlGroup>
+
+                <ControlGroup label="Food preference">
+                  {preferences.map((preference) => (
+                      <button
+                          className={mealConfig.preference === preference ? "chip active" : "chip"}
+                          key={preference}
+                          onClick={() =>
+                              setMealConfig((current) => ({ ...current, preference }))
+                          }
+                      >
+                        {preference}
+                      </button>
+                  ))}
+                </ControlGroup>
+
+                <ControlGroup label="Delivery time slot">
+                  {timeSlots.map((slot) => (
+                      <button
+                          className={mealConfig.slot === slot ? "slot active" : "slot"}
+                          key={slot}
+                          onClick={() => setMealConfig((current) => ({ ...current, slot }))}
+                      >
+                        {slot}
+                      </button>
+                  ))}
+                </ControlGroup>
+              </div>
+
+              <aside className="price-panel">
+                <span className="eyebrow">Estimated monthly price</span>
+                <strong>₹{monthlyPrice}</strong>
+                <p>
+                  {mealConfig.mealsPerDay} meal(s) per day • {mealConfig.preference} •{" "}
+                  {mealConfig.slot}
+                </p>
+                <button
+                    onClick={() =>
+                        handleSubscribe({
+                          id: `custom-${mealConfig.mealsPerDay}-${mealConfig.preference.toLowerCase()}`,
+                          name: `${mealConfig.preference} Custom Meal Plan`,
+                          price: Number(monthlyPrice.replace(/,/g, "")),
+                          features: [
+                            `${mealConfig.mealsPerDay} meal(s) per day`,
+                            mealConfig.preference,
+                            mealConfig.slot,
+                          ],
+                        })
+                    }
+                >
+                  Subscribe Now
+                </button>
+              </aside>
+            </div>
+          </section>
+
+          {statusMessage && (
+              <div className="status-toast" role="status">
+                {statusMessage}
+                <button onClick={() => setStatusMessage("")}>Close</button>
+              </div>
+          )}
+
+          <section id="restaurants" className="section-wrap">
+            <SectionHeader
+                eyebrow="All restaurants"
+                title="Restaurant Listing"
+                text="Filter by rating, price, and dietary preference."
+            />
+
+            <div className="filter-bar">
               <button
-                className={filters.price === price ? "filter active" : "filter"}
-                key={price}
-                onClick={() => setFilters((current) => ({ ...current, price }))}
+                  className={filters.rating ? "filter active" : "filter"}
+                  onClick={() =>
+                      setFilters((current) => ({ ...current, rating: !current.rating }))
+                  }
               >
-                {price}
+                Rating 4.5+
               </button>
-            ))}
-            {["All", "Veg", "Non-Veg"].map((type) => (
-              <button
-                className={filters.type === type ? "filter active" : "filter"}
-                key={type}
-                onClick={() => setFilters((current) => ({ ...current, type }))}
-              >
-                {type}
-              </button>
-            ))}
-          </div>
+              {["All", "Under 500", "500+"].map((price) => (
+                  <button
+                      className={filters.price === price ? "filter active" : "filter"}
+                      key={price}
+                      onClick={() => setFilters((current) => ({ ...current, price }))}
+                  >
+                    {price}
+                  </button>
+              ))}
+              {["All", "Veg", "Non-Veg"].map((type) => (
+                  <button
+                      className={filters.type === type ? "filter active" : "filter"}
+                      key={type}
+                      onClick={() => setFilters((current) => ({ ...current, type }))}
+                  >
+                    {type}
+                  </button>
+              ))}
+            </div>
 
-          <div className="restaurant-grid">
-            {filteredRestaurants.map((restaurant) => (
-              <RestaurantCard
-                restaurant={restaurant}
-                key={restaurant.id}
-                onAddToCart={handleAddToCart}
-              />
-            ))}
-          </div>
-        </section>
+            <div className="restaurant-grid">
+              {filteredRestaurants.map((restaurant) => (
+                  <RestaurantCard
+                      restaurant={restaurant}
+                      key={restaurant.id}
+                      onAddToCart={handleAddToCart}
+                  />
+              ))}
+            </div>
+          </section>
 
-        {isAuthenticated && (
           <section id="orders" className="account-strip section-wrap">
             <div>
               <span className="eyebrow">Account</span>
@@ -543,20 +569,10 @@ function App() {
               <AccountMetric label="Subscriptions" value={subscriptions.length} />
             </div>
           </section>
-        )}
-      </main>
+        </main>
 
-      <Footer />
-
-      {authDialog && (
-        <AuthDialog
-          initialMode={authDialog}
-          loading={authLoading}
-          onClose={() => setAuthDialog(null)}
-          onSubmit={handleAuthSubmit}
-        />
-      )}
-    </div>
+        <Footer />
+      </div>
   );
 }
 
@@ -578,218 +594,116 @@ function normalizeRestaurant(restaurant, index, menu) {
   };
 }
 
-function Navbar({ cartCount, isAuthenticated, user, onLogin, onSignup, onLogout }) {
+function Navbar({ cartCount, user, onLogout }) {
   return (
-    <header className="site-header">
-      <a className="logo" href="#home" aria-label="Foodly home">
-        <span>F</span>
-        Foodly
-      </a>
-      <nav>
-        <a href="#home">Home</a>
-        <a href="#subscription">Subscription</a>
-        <a href="#orders">Orders</a>
-        <a href="#restaurants">Restaurants</a>
-      </nav>
-      <div className="nav-actions">
-        {isAuthenticated ? (
-          <>
-            <span className="user-pill">{user?.email || user?.name || "Signed in"}</span>
-            <button className="ghost-button" onClick={onLogout}>Logout</button>
-          </>
-        ) : (
-          <>
-            <button className="ghost-button" onClick={onLogin}>Login</button>
-            <button className="ghost-button solid" onClick={onSignup}>Signup</button>
-          </>
-        )}
-        <button className="cart-button" aria-label="Cart">🛒 {cartCount}</button>
-      </div>
-    </header>
+      <header className="site-header">
+        <a className="logo" href="#home" aria-label="Foodly home">
+          <span>F</span>
+          Foodly
+        </a>
+        <nav>
+          <a href="#home">Home</a>
+          <a href="#subscription">Subscription</a>
+          <a href="#orders">Orders</a>
+          <a href="#restaurants">Restaurants</a>
+        </nav>
+        <div className="nav-actions">
+          <span className="user-pill">{user?.email || user?.name || "Signed in"}</span>
+          <button className="ghost-button" onClick={onLogout}>Logout</button>
+          <button className="cart-button" aria-label="Cart">🛒 {cartCount}</button>
+        </div>
+      </header>
   );
 }
 
 function SectionHeader({ eyebrow, title, text }) {
   return (
-    <div className="section-heading reveal">
-      <span className="eyebrow">{eyebrow}</span>
-      <h2>{title}</h2>
-      <p>{text}</p>
-    </div>
+      <div className="section-heading reveal">
+        <span className="eyebrow">{eyebrow}</span>
+        <h2>{title}</h2>
+        <p>{text}</p>
+      </div>
   );
 }
 
 function RestaurantCard({ restaurant, onAddToCart }) {
   return (
-    <article className="restaurant-card reveal">
-      <img src={restaurant.image} alt={restaurant.name} />
-      <div className="restaurant-body">
-        <div>
-          <h3>{restaurant.name}</h3>
-          <p>{restaurant.cuisine}</p>
+      <article className="restaurant-card reveal">
+        <img src={restaurant.image} alt={restaurant.name} />
+        <div className="restaurant-body">
+          <div>
+            <h3>{restaurant.name}</h3>
+            <p>{restaurant.cuisine}</p>
+          </div>
+          <div className="restaurant-meta">
+            <span className="rating">{restaurant.rating} ★</span>
+            <span>{restaurant.deliveryTime}</span>
+            <span>₹{restaurant.priceForTwo} for two</span>
+          </div>
+          <button className="card-action" onClick={() => onAddToCart(restaurant)}>
+            Add best seller
+          </button>
         </div>
-        <div className="restaurant-meta">
-          <span className="rating">{restaurant.rating} ★</span>
-          <span>{restaurant.deliveryTime}</span>
-          <span>₹{restaurant.priceForTwo} for two</span>
-        </div>
-        <button className="card-action" onClick={() => onAddToCart(restaurant)}>
-          Add best seller
-        </button>
-      </div>
-    </article>
+      </article>
   );
 }
 
 function PlanCard({ plan, onSubscribe }) {
   return (
-    <article className={plan.popular ? "plan-card popular reveal" : "plan-card reveal"}>
-      {plan.popular && <span className="popular-badge">Most Popular</span>}
-      <h3>{plan.name}</h3>
-      <p>{plan.meals}</p>
-      <strong>₹{plan.price.toLocaleString("en-IN")}</strong>
-      <ul>
-        {plan.features.map((feature) => (
-          <li key={feature}>{feature}</li>
-        ))}
-      </ul>
-      <button onClick={() => onSubscribe(plan)}>Subscribe Now</button>
-    </article>
+      <article className={plan.popular ? "plan-card popular reveal" : "plan-card reveal"}>
+        {plan.popular && <span className="popular-badge">Most Popular</span>}
+        <h3>{plan.name}</h3>
+        <p>{plan.meals}</p>
+        <strong>₹{plan.price.toLocaleString("en-IN")}</strong>
+        <ul>
+          {plan.features.map((feature) => (
+              <li key={feature}>{feature}</li>
+          ))}
+        </ul>
+        <button onClick={() => onSubscribe(plan)}>Subscribe Now</button>
+      </article>
   );
 }
 
 function AccountMetric({ label, value }) {
   return (
-    <div className="account-metric">
-      <strong>{value}</strong>
-      <span>{label}</span>
-    </div>
-  );
-}
-
-function AuthDialog({ initialMode, loading, onClose, onSubmit }) {
-  const [mode, setMode] = useState(initialMode);
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
-  const [error, setError] = useState("");
-  const isSignup = mode === "signup";
-
-  const submit = async (event) => {
-    event.preventDefault();
-    setError("");
-
-    if (isSignup && !form.name.trim()) {
-      setError("Please enter your name.");
-      return;
-    }
-
-    if (!form.email.trim() || !form.password) {
-      setError("Please enter email and password.");
-      return;
-    }
-
-    try {
-      await onSubmit(mode, form);
-    } catch (err) {
-      setError(err.message || "Authentication failed.");
-    }
-  };
-
-  return (
-    <div className="auth-overlay" role="dialog" aria-modal="true">
-      <form className="auth-card" onSubmit={submit}>
-        <button className="close-button" type="button" onClick={onClose} aria-label="Close">
-          ×
-        </button>
-        <span className="eyebrow">OAuth / JWT Gateway</span>
-        <h2>{isSignup ? "Create account" : "Login"}</h2>
-        <p>
-          {isSignup
-            ? "Register through the auth-user backend and receive a gateway JWT."
-            : "Sign in to connect cart, orders, subscriptions, and profile services."}
-        </p>
-
-        {isSignup && (
-          <label>
-            <span>Name</span>
-            <input
-              value={form.name}
-              onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-              placeholder="Your name"
-            />
-          </label>
-        )}
-
-        <label>
-          <span>Email</span>
-          <input
-            type="email"
-            value={form.email}
-            onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
-            placeholder="you@example.com"
-          />
-        </label>
-
-        <label>
-          <span>Password</span>
-          <input
-            type="password"
-            value={form.password}
-            onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
-            placeholder="Enter password"
-          />
-        </label>
-
-        {error && <p className="error-text">{error}</p>}
-
-        <button className="primary-form-button" disabled={loading}>
-          {loading ? "Connecting..." : isSignup ? "Signup" : "Login"}
-        </button>
-
-        <button
-          className="link-button"
-          type="button"
-          onClick={() => {
-            setError("");
-            setMode(isSignup ? "login" : "signup");
-          }}
-        >
-          {isSignup ? "Already have an account? Login" : "New user? Signup"}
-        </button>
-      </form>
-    </div>
+      <div className="account-metric">
+        <strong>{value}</strong>
+        <span>{label}</span>
+      </div>
   );
 }
 
 function ControlGroup({ label, children }) {
   return (
-    <div className="control-group">
-      <span>{label}</span>
-      <div>{children}</div>
-    </div>
+      <div className="control-group">
+        <span>{label}</span>
+        <div>{children}</div>
+      </div>
   );
 }
 
 function Footer() {
   return (
-    <footer className="site-footer">
-      <div>
-        <a className="logo" href="#home">
-          <span>F</span>
-          Foodly
-        </a>
-        <p>Fast restaurant discovery, flexible meals, and monthly food plans.</p>
-      </div>
-      <div className="footer-links">
-        <a href="#home">About</a>
-        <a href="#home">Contact</a>
-        <a href="#home">Careers</a>
-      </div>
-      <div className="social-links">
-        <a href="#home" aria-label="Instagram">◎</a>
-        <a href="#home" aria-label="Facebook">f</a>
-        <a href="#home" aria-label="X">x</a>
-      </div>
-    </footer>
+      <footer className="site-footer">
+        <div>
+          <a className="logo" href="#home">
+            <span>F</span>
+            Foodly
+          </a>
+          <p>Fast restaurant discovery, flexible meals, and monthly food plans.</p>
+        </div>
+        <div className="footer-links">
+          <a href="#home">About</a>
+          <a href="#home">Contact</a>
+          <a href="#home">Careers</a>
+        </div>
+        <div className="social-links">
+          <a href="#home" aria-label="Instagram">◎</a>
+          <a href="#home" aria-label="Facebook">f</a>
+          <a href="#home" aria-label="X">x</a>
+        </div>
+      </footer>
   );
 }
 

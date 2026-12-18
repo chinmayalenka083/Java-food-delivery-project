@@ -35,14 +35,11 @@ npm run dev   # http://localhost:5173
 ## Postgres profile
 ```bash
 docker compose up -d postgres redis zookeeper kafka
-set DB_HOST=localhost
-set DB_PORT=5432
-set DB_USER=foodbox
-set DB_PASSWORD=foodbox
 mvn -pl auth-user spring-boot:run -Dspring-boot.run.profiles=local
 mvn -pl restaurant-menu spring-boot:run -Dspring-boot.run.profiles=local
 mvn -pl cart-order spring-boot:run -Dspring-boot.run.profiles=local
 ```
+The `local` profile connects to PostgreSQL on `localhost:5432` by default. Docker Compose supplies container hostnames when it runs these services.
 
 ## Dockerized (one command)
 ```

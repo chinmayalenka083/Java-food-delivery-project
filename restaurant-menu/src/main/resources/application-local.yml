@@ -3,7 +3,7 @@ server:
 
 spring:
   datasource:
-    url: jdbc:postgresql://${DB_HOST:postgres}:${DB_PORT:5432}/foodbox
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/foodbox
     username: ${DB_USER:foodbox}
     password: ${DB_PASSWORD:foodbox}
     driver-class-name: org.postgresql.Driver
@@ -23,4 +23,4 @@ spring:
 eureka:
   client:
     service-url:
-      defaultZone: http://discovery:8761/eureka
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka}

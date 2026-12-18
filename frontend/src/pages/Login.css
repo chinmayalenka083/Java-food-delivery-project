@@ -1,0 +1,182 @@
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    background:
+            radial-gradient(circle at 86% 22%, rgba(251, 146, 60, 0.34) 0%, rgba(255, 247, 237, 0) 36%),
+            radial-gradient(circle at 12% 84%, rgba(251, 146, 60, 0.28) 0%, rgba(255, 247, 237, 0) 34%),
+            #fff9f2;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 420px;
+    background: #fffdfb;
+    border-radius: 20px;
+    padding: 40px 36px 34px;
+    box-shadow:
+            0 20px 50px rgba(180, 120, 70, 0.12),
+            0 2px 8px rgba(17, 24, 39, 0.04);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.brand-badge {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #fb8a3c 0%, #f17324 100%);
+    box-shadow: 0 10px 22px rgba(241, 115, 36, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 22px;
+}
+
+.brand-block {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.brand-block h1 {
+    margin: 0 0 10px;
+    font-size: 2rem;
+    font-weight: 800;
+    color: #111827;
+    letter-spacing: -0.02em;
+}
+
+.brand-block p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #6b7280;
+    max-width: 320px;
+}
+
+.login-form {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+}
+
+.field-group span {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.input-icon {
+    position: absolute;
+    left: 14px;
+    color: #9ca3af;
+    pointer-events: none;
+}
+
+.input-wrap input {
+    width: 100%;
+    padding: 12px 42px 12px 42px;
+    border-radius: 10px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #111827;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.input-wrap input::placeholder {
+    color: #9ca3af;
+}
+
+.input-wrap input:focus {
+    border-color: #f17324;
+    box-shadow: 0 0 0 3px rgba(241, 115, 36, 0.14);
+}
+
+.eye-button {
+    position: absolute;
+    right: 10px;
+    background: transparent;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.eye-button:hover {
+    color: #4b5563;
+}
+
+.error-text {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #dc2626;
+    text-align: center;
+}
+
+.submit-button {
+    width: 100%;
+    margin-top: 6px;
+    padding: 13px 16px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f98635 0%, #f17324 100%);
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 18px rgba(241, 115, 36, 0.25);
+    transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.submit-button:hover:not(:disabled) {
+    opacity: 0.95;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(241, 115, 36, 0.32);
+}
+
+.submit-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.auth-switch {
+    margin: 22px 0 0;
+    font-size: 0.9rem;
+    color: #4b5563;
+    text-align: center;
+}
+
+.link-button {
+    color: #f17324;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.link-button:hover {
+    text-decoration: underline;
+}

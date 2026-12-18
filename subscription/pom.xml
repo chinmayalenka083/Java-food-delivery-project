@@ -43,6 +43,10 @@
       <artifactId>flyway-core</artifactId>
     </dependency>
     <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
+    </dependency>
+    <dependency>
       <groupId>com.foodbox</groupId>
       <artifactId>common-lib</artifactId>
       <version>0.1.0-SNAPSHOT</version>

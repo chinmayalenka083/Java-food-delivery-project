@@ -68,6 +68,8 @@ services:
       dockerfile: Dockerfile.auth
     environment:
       SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: foodbox
@@ -84,6 +86,8 @@ services:
       dockerfile: Dockerfile.menu
     environment:
       SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: foodbox
@@ -99,6 +103,8 @@ services:
       dockerfile: Dockerfile.cart
     environment:
       SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: foodbox
@@ -133,6 +139,8 @@ services:
       dockerfile: Dockerfile.subscription
     environment:
       SPRING_PROFILES_ACTIVE: local
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
       DB_HOST: postgres
       DB_PORT: 5432
       DB_USER: foodbox

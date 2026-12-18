@@ -6,24 +6,23 @@ spring:
     name: restaurant-menu
 
   datasource:
-    url: jdbc:postgresql://postgres:5432/foodbox
-    username: foodbox
-    password: foodbox
-    driver-class-name: org.postgresql.Driver
+    url: jdbc:h2:mem:restaurantdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: create-drop
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-    show-sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+    show-sql: false
 
   flyway:
-    enabled: true
-    locations: classpath:db/migration
+    enabled: false
 
 eureka:
   client:
     service-url:
-      defaultZone: http://discovery:8761/eureka
+      defaultZone: http://localhost:8761/eureka
