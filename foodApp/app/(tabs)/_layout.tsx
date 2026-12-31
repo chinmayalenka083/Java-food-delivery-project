@@ -1,49 +1,50 @@
-import { Tabs } from 'expo-router';
+
 import React from 'react';
+import { Ionicons } from '@expo/vector-icons';
 
-import { HapticTab } from '@/components/haptic-tab';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+type IconSymbolProps = {
+    name: string;
+    size?: number;
+    color?: string;
+};
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+const iconMapping: Record<string, keyof typeof Ionicons.glyphMap> = {
+    'house.fill': 'home',
+    'paperplane.fill': 'paper-plane',
+    'clock.fill': 'time',
+    'person.crop.circle.fill': 'person-circle',
+    'cart.fill': 'cart',
+    'magnifyingglass': 'search',
+    'heart.fill': 'heart',
+    'star.fill': 'star',
+    'location.fill': 'location',
+    'bag.fill': 'bag',
+    'fork.knife': 'restaurant',
+    'creditcard.fill': 'card',
+    'gearshape.fill': 'settings',
+    'bell.fill': 'notifications',
+    'chevron.right': 'chevron-forward',
+    'chevron.left': 'chevron-back',
+    'plus': 'add',
+    'minus': 'remove',
+    'trash.fill': 'trash',
+    'checkmark': 'checkmark',
+    'xmark': 'close',
+};
 
-  return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
-        headerShown: false,
-        tabBarButton: HapticTab,
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="house.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: 'Explore',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="paperplane.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="history"
-        options={{
-          title: 'Orders',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="clock.fill" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Profile',
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="person.crop.circle.fill" color={color} />,
-        }}
-      />
-    </Tabs>
-  );
+export function IconSymbol({
+                               name,
+                               size = 24,
+                               color = '#000000',
+                           }: IconSymbolProps) {
+
+    const iconName = iconMapping[name] ?? 'help-circle-outline';
+
+    return (
+        <Ionicons
+            name={iconName}
+            size={size}
+            color={color}
+        />
+    );
 }

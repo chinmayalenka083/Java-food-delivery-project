@@ -7,29 +7,31 @@ import { CartProvider } from '@/app/context/CartContext';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export const unstable_settings = {
-  anchor: '(tabs)',
+  initialRouteName: 'login',
 };
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <CartProvider>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-          <Stack.Screen name="login" />
-          <Stack.Screen name="menu" />
-          <Stack.Screen name="cart" />
-          <Stack.Screen name="shipping" />
-          <Stack.Screen name="payment" />
-          <Stack.Screen name="order-status" />
-          <Stack.Screen name="history" />
-          <Stack.Screen name="restaurant/[id]/menu" />
-        </Stack>
-        <StatusBar style="auto" />
-      </CartProvider>
-    </ThemeProvider>
+      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <CartProvider>
+          <Stack>
+            <Stack.Screen name="index" options={{ headerShown: false }} />
+            <Stack.Screen name="login" options={{ headerShown: false }} />
+            <Stack.Screen name="signup" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+            <Stack.Screen name="menu" />
+            <Stack.Screen name="cart" />
+            <Stack.Screen name="shipping" />
+            <Stack.Screen name="payment" />
+            <Stack.Screen name="order-status" />
+            <Stack.Screen name="history" />
+            <Stack.Screen name="restaurant/[id]/menu" />
+          </Stack>
+          <StatusBar style="auto" />
+        </CartProvider>
+      </ThemeProvider>
   );
 }
