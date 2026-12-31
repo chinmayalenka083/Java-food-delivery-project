@@ -1,9 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { api } from "./api";
+import { api } from "./services/api";
 import { useAuth } from "./context/useAuth";
 import Login from "./pages/Login";
 import SignUp from "./pages/SignUp";
+
+// update frontend account profile
+import AccountMenu from "./components/AccountMenu";
+
+
 
 const categories = [
   { name: "Pizza", emoji: "🍕", gradient: "sunset" },
@@ -147,8 +152,34 @@ function App() {
   );
 }
 
-function HomePage() {
+function HomePage(){
   const { isAuthenticated, user, logout } = useAuth();
+
+  const [profileUser, setProfileUser] = useState(user);
+
+  useEffect(() => {
+    setProfileUser(user);
+  }, [user]);
+
+  const handleUpdateName = async (updatedName) => {
+    const updatedUser = { ...profileUser, name: updatedName };
+    setProfileUser(updatedUser);
+    try {
+      const stored = JSON.parse(localStorage.getItem("user") || "{}");
+      localStorage.setItem("user", JSON.stringify({ ...stored, name: updatedName }));
+    } catch {
+      // ignore storage errors
+    }
+    setStatusMessage("Name updated.");
+  };
+
+
+
+
+
+
+
+
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState({ rating: false, price: "All", type: "All" });
@@ -320,7 +351,15 @@ function HomePage() {
 
   return (
       <div className="app-shell">
-        <Navbar cartCount={cartCount} user={user} onLogout={handleLogout} />
+        {/* <Navbar cartCount={cartCount} user={user} onLogout={handleLogout} /> */}
+        <Navbar
+            cartCount={cartCount}
+            user={profileUser}
+            onUpdateName={handleUpdateName}
+            onLogout={handleLogout}
+        />
+
+
 
         <main>
           <section id="home" className="hero-section">
@@ -594,7 +633,8 @@ function normalizeRestaurant(restaurant, index, menu) {
   };
 }
 
-function Navbar({ cartCount, user, onLogout }) {
+/*
+function Navbar({ cartCount, user, onUpdateName, onLogout }) {
   return (
       <header className="site-header">
         <a className="logo" href="#home" aria-label="Foodly home">
@@ -608,13 +648,44 @@ function Navbar({ cartCount, user, onLogout }) {
           <a href="#restaurants">Restaurants</a>
         </nav>
         <div className="nav-actions">
-          <span className="user-pill">{user?.email || user?.name || "Signed in"}</span>
-          <button className="ghost-button" onClick={onLogout}>Logout</button>
+          <AccountMenu
+              user={user}
+              onUpdateName={onUpdateName}
+              onLogout={onLogout}
+          />
+          <button className="cart-button" aria-label="Cart">🛒 {cartCount}</button>
+        </div>
+      </header>
+  );
+} */
+function Navbar({ cartCount, user, onUpdateName, onLogout }) {
+  return (
+      <header className="site-header">
+        <a className="logo" href="#home" aria-label="Foodly home">
+          <span>F</span>
+          Foodly
+        </a>
+        <nav>
+          <a href="#home">Home</a>
+          <a href="#subscription">Subscription</a>
+          <a href="#orders">Orders</a>
+          <a href="#restaurants">Restaurants</a>
+        </nav>
+        <div className="nav-actions">
+          <AccountMenu
+              user={user}
+              onUpdateName={onUpdateName}
+              onLogout={onLogout}
+          />
           <button className="cart-button" aria-label="Cart">🛒 {cartCount}</button>
         </div>
       </header>
   );
 }
+
+
+
+
 
 function SectionHeader({ eyebrow, title, text }) {
   return (
