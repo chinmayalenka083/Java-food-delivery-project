@@ -1,524 +1,405 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../services/api";
-import { useCart } from "../context/useCart";
+import React, { useState } from "react";
 import "./Home.css";
 
-const MENU_PREVIEW_COUNT = 4;
+const HERO_IMAGE =
+    "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=1200&q=80";
 
-const formatPrice = (price) => {
-    const num = Number(price);
-    if (Number.isNaN(num)) return price;
-    return Number.isInteger(num) ? num : num.toFixed(2);
-};
+const NAV_LINKS = [
+    "Home",
+    "Explore Menu",
+    "Meal Plans",
+    "Offers",
+    "How It Works",
+];
 
-const getVegFlag = (item) => {
-    if (typeof item.veg === "boolean") return item.veg;
-    if (typeof item.isVeg === "boolean") return item.isVeg;
-    return null;
-};
+const ORDER_MODES = [
+    {
+        id: "ondemand",
+        title: "Order On-Demand",
+        description:
+            "Craving your favorite restaurant? Order biryani, thalis, and curries delivered in 25 mins.",
+        cta: "Explore Menu",
+        featured: false,
+        icon: "scooter",
+    },
+    {
+        id: "subscriptions",
+        title: "Weekly & Monthly Subscriptions",
+        description:
+            "Daily home-style lunch & dinner plans from ₹79/meal. Skip days or pause anytime.",
+        cta: "View Subscriptions",
+        featured: true,
+        badge: "★ STUDENT FAVORITE",
+        icon: "calendar",
+    },
+    {
+        id: "catering",
+        title: "Campus & Bulk Catering",
+        description:
+            "Hostel events, campus fests, or daily office meals. Discounted group pricing.",
+        cta: "Inquire Now",
+        featured: false,
+        icon: "catering",
+    },
+];
 
-function Home() {
-    const [restaurants, setRestaurants] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState("");
-    const [search, setSearch] = useState("");
-    const [selectedCuisine, setSelectedCuisine] = useState("All");
-    const [sortBy, setSortBy] = useState("default");
-    const [expandedMenus, setExpandedMenus] = useState({});
-    const [addedItems, setAddedItems] = useState({});
-    const [failedImages, setFailedImages] = useState({});
-    const [toast, setToast] = useState(null);
+const WHY_FEATURES = [
+    {
+        title: "Home-Style Taste",
+        subtitle: "Low oil, daily changing menu",
+        icon: "bowl",
+    },
+    {
+        title: "Student-Friendly",
+        subtitle: "Flat pricing, no hidden fees",
+        icon: "wallet",
+    },
+    {
+        title: "Super Fast Delivery",
+        subtitle: "Track your delivery partner live",
+        icon: "timer",
+    },
+    {
+        title: "Total Flexibility",
+        subtitle: "Pause, skip, or resume with 1 tap",
+        icon: "refresh",
+    },
+];
 
-    const { addToCart } = useCart();
-    const itemTimersRef = useRef({});
-    const toastTimerRef = useRef(null);
+export default function Home() {
+    const [activeNav, setActiveNav] = useState("Home");
+    const [location, setLocation] = useState("Indiranagar, Bengaluru");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [address, setAddress] = useState("");
+    const [cartCount] = useState(0);
+    const [toastMessage, setToastMessage] = useState("");
 
-    useEffect(() => {
-        let cancelled = false;
-
-        api.restaurant
-            .getAll()
-            .then((data) => {
-                if (!cancelled) {
-                    setRestaurants(Array.isArray(data) ? data : []);
-                    setError("");
-                }
-            })
-            .catch((err) => {
-                if (!cancelled) {
-                    setError(err?.message || "Could not load restaurants right now.");
-                }
-            })
-            .finally(() => {
-                if (!cancelled) {
-                    setLoading(false);
-                }
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, []);
-
-    useEffect(() => {
-        const timers = itemTimersRef.current;
-        return () => {
-            Object.values(timers).forEach(clearTimeout);
-            if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-        };
-    }, []);
-
-    const handleRetry = () => {
-        setLoading(true);
-        setError("");
-        api.restaurant
-            .getAll()
-            .then((data) => {
-                setRestaurants(Array.isArray(data) ? data : []);
-            })
-            .catch((err) => {
-                setError(err?.message || "Could not load restaurants right now.");
-            })
-            .finally(() => {
-                setLoading(false);
-            });
+    const showToast = (msg) => {
+        setToastMessage(msg);
+        setTimeout(() => {
+            setToastMessage("");
+        }, 3000);
     };
 
-    const handleAdd = (restaurantId, item) => {
-        addToCart({ ...item, quantity: 1 });
-
-        const key = `${restaurantId}-${item.id}`;
-        setAddedItems((prev) => ({ ...prev, [key]: true }));
-        if (itemTimersRef.current[key]) clearTimeout(itemTimersRef.current[key]);
-        itemTimersRef.current[key] = setTimeout(() => {
-            setAddedItems((prev) => ({ ...prev, [key]: false }));
-        }, 1200);
-
-        setToast(`Added "${item.name}" to cart`);
-        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-        toastTimerRef.current = setTimeout(() => setToast(null), 2200);
+    const handleAddressSubmit = (e) => {
+        e.preventDefault();
+        if (!address.trim()) {
+            showToast("Please enter your delivery address to find food & plans.");
+            return;
+        }
+        showToast(`Finding kitchens & meal plans near "${address}"`);
     };
 
-    const toggleMenu = (restaurantId) => {
-        setExpandedMenus((prev) => ({
-            ...prev,
-            [restaurantId]: !prev[restaurantId],
-        }));
-    };
-
-    const totalDishes = useMemo(
-        () => restaurants.reduce((sum, r) => sum + (r.menu?.length || 0), 0),
-        [restaurants]
-    );
-
-    const cuisines = useMemo(() => {
-        const found = new Set();
-        restaurants.forEach((r) => {
-            const tag = r.cuisine || r.category;
-            if (tag && typeof tag === "string") found.add(tag.trim());
-        });
-        return found.size > 0 ? ["All", ...Array.from(found)] : [];
-    }, [restaurants]);
-
-    const filteredRestaurants = useMemo(() => {
-        const query = search.trim().toLowerCase();
-
-        const matched = restaurants
-            .filter((r) => {
-                if (selectedCuisine === "All") return true;
-                const tag = (r.cuisine || r.category || "").trim();
-                return tag === selectedCuisine;
-            })
-            .map((r) => {
-                const menu = Array.isArray(r.menu) ? r.menu : [];
-                if (!query) return { ...r, displayMenu: menu };
-
-                const restaurantMatches =
-                    (r.name || "").toLowerCase().includes(query) ||
-                    (r.cuisine || r.category || "").toLowerCase().includes(query);
-
-                const matchingDishes = menu.filter(
-                    (item) =>
-                        (item.name || "").toLowerCase().includes(query) ||
-                        (item.description || "").toLowerCase().includes(query)
+    const renderModeIcon = (type) => {
+        switch (type) {
+            case "scooter":
+                return (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <circle cx="6.5" cy="17.5" r="2.5" />
+                        <circle cx="17.5" cy="17.5" r="2.5" />
+                        <path d="M9 17.5h6M14 6h3l2 6.5M5 12h7l2 5.5M12 12l2-4h-3" />
+                    </svg>
                 );
-
-                if (restaurantMatches) {
-                    return { ...r, displayMenu: menu };
-                }
-                if (matchingDishes.length > 0) {
-                    return { ...r, displayMenu: matchingDishes };
-                }
+            case "calendar":
+                return (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <rect x="3" y="5" width="18" height="16" rx="2.5" />
+                        <path d="M8 3v4M16 3v4M3 10h18" />
+                        <circle cx="8" cy="14" r="1" fill="currentColor" />
+                        <circle cx="12" cy="14" r="1" fill="currentColor" />
+                        <circle cx="16" cy="14" r="1" fill="currentColor" />
+                    </svg>
+                );
+            case "catering":
+                return (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M4 13a8 8 0 0 1 16 0" />
+                        <path d="M2 13h20M12 5V3" />
+                        <circle cx="8" cy="17.5" r="1.5" />
+                        <circle cx="12" cy="17.5" r="1.5" />
+                        <circle cx="16" cy="17.5" r="1.5" />
+                    </svg>
+                );
+            default:
                 return null;
-            })
-            .filter(Boolean);
-
-        if (sortBy === "name-asc") {
-            return [...matched].sort((a, b) =>
-                (a.name || "").localeCompare(b.name || "")
-            );
         }
-        if (sortBy === "dishes-desc") {
-            return [...matched].sort(
-                (a, b) => (b.menu?.length || 0) - (a.menu?.length || 0)
-            );
-        }
-        return matched;
-    }, [restaurants, search, selectedCuisine, sortBy]);
+    };
 
-    const hasActiveFilters = search.trim() !== "" || selectedCuisine !== "All";
+    const renderWhyIcon = (type) => {
+        switch (type) {
+            case "bowl":
+                return (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M4 12h16a8 8 0 0 1-16 0Z" />
+                        <path d="M9 8c0-1.2 1-1.8 1-3M12 8c0-1.2 1-1.8 1-3M15 8c0-1.2 1-1.8 1-3" />
+                    </svg>
+                );
+            case "wallet":
+                return (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <rect x="3" y="6" width="18" height="12" rx="2" />
+                        <circle cx="12" cy="12" r="2.5" />
+                        <path d="M7 9v6M17 9v6" />
+                    </svg>
+                );
+            case "timer":
+                return (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <circle cx="12" cy="13" r="8" />
+                        <path d="M12 9v4l2.5 2M9 2h6" />
+                    </svg>
+                );
+            case "refresh":
+                return (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <path d="M21 12a9 9 0 0 0-15.5-6.3L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M3 12a9 9 0 0 0 15.5 6.3L21 16" />
+                        <path d="M21 21v-5h-5" />
+                    </svg>
+                );
+            default:
+                return null;
+        }
+    };
 
     return (
         <div className="home-page">
-            {/* Discovery Hero Header */}
-            <section className="home-hero">
-                <div className="home-hero-content">
-                    <span className="home-eyebrow">Freshly prepared near you</span>
-                    <h1 className="home-title">Discover kitchens & daily favorites</h1>
-                    <p className="home-subtitle">
-                        Browse curated restaurants, explore full menus, and add meals to
-                        your cart in one tap.
-                    </p>
-                </div>
+            {/* Top Header */}
+            <header className="home-header">
+                <div className="home-header-top">
+                    <div className="home-header-left">
+                        <a href="#home" className="home-brand">
+              <span className="home-brand-icon" aria-hidden="true">
+                <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M5 13h18l-2 10H7L5 13Z" />
+                  <path d="M3 13h22M10 9c0-1.5 1-2 1-3.5M14 9c0-1.5 1-2 1-3.5M18 9c0-1.5 1-2 1-3.5" />
+                </svg>
+              </span>
+                            <span className="home-brand-name">FoodBox</span>
+                        </a>
 
-                {!loading && !error && (
-                    <div className="home-stats">
-                        <div className="home-stat">
-                            <span className="home-stat-value">{restaurants.length}</span>
-                            <span className="home-stat-label">Kitchens</span>
+                        <div className="home-location-pill">
+                            <svg className="home-pin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10Z" />
+                                <circle cx="12" cy="11" r="2" />
+                            </svg>
+                            <select
+                                className="home-location-select"
+                                value={location}
+                                onChange={(e) => setLocation(e.target.value)}
+                                aria-label="Select delivery location"
+                            >
+                                <option value="Indiranagar, Bengaluru">Indiranagar, Bengaluru</option>
+                                <option value="Koramangala, Bengaluru">Koramangala, Bengaluru</option>
+                                <option value="HSR Layout, Bengaluru">HSR Layout, Bengaluru</option>
+                                <option value="Whitefield, Bengaluru">Whitefield, Bengaluru</option>
+                            </select>
                         </div>
-                        <div className="home-stat">
-                            <span className="home-stat-value">{totalDishes}</span>
-                            <span className="home-stat-label">Dishes</span>
+
+                        <div className="home-top-search">
+                            <svg className="home-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="m20 20-3.5-3.5" />
+                            </svg>
+                            <input
+                                type="text"
+                                className="home-top-search-input"
+                                placeholder="Search for dishes, cuisines, or restaurants..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
                         </div>
                     </div>
-                )}
-            </section>
 
-            {/* Search, Sort & Optional Cuisine Filters */}
-            <div className="home-controls">
-                <div className="home-search-wrap">
-                    <svg
-                        className="home-search-icon"
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="11" cy="11" r="8" />
-                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                    <input
-                        type="text"
-                        className="home-search-input"
-                        placeholder="Search restaurants or dishes..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        aria-label="Search restaurants or dishes"
-                    />
-                    {search && (
+                    <div className="home-header-right">
                         <button
                             type="button"
-                            className="home-search-clear"
-                            onClick={() => setSearch("")}
-                            aria-label="Clear search"
+                            className="home-text-link"
+                            onClick={() => showToast("Partner onboarding coming soon!")}
                         >
-                            ×
+                            Become a Partner
                         </button>
-                    )}
+                        <button
+                            type="button"
+                            className="home-btn-outline"
+                            onClick={() => showToast("Opening Login...")}
+                        >
+                            Login
+                        </button>
+                        <button
+                            type="button"
+                            className="home-btn-primary"
+                            onClick={() => showToast("Opening Sign Up...")}
+                        >
+                            Sign Up
+                        </button>
+                        <button
+                            type="button"
+                            className="home-cart-btn"
+                            aria-label="View Cart"
+                            onClick={() => showToast("Your cart is currently empty.")}
+                        >
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <circle cx="9" cy="20" r="1.5" />
+                                <circle cx="17" cy="20" r="1.5" />
+                                <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 8H6" />
+                            </svg>
+                            <span className="home-cart-badge">{cartCount}</span>
+                        </button>
+                    </div>
                 </div>
 
-                <select
-                    className="home-sort-select"
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
-                    aria-label="Sort restaurants"
-                >
-                    <option value="default">Sort: Featured</option>
-                    <option value="name-asc">Sort: Name (A–Z)</option>
-                    <option value="dishes-desc">Sort: Most Dishes</option>
-                </select>
-            </div>
-
-            {cuisines.length > 0 && (
-                <div className="home-chips" role="tablist" aria-label="Cuisine filter">
-                    {cuisines.map((cuisine) => (
+                <nav className="home-subnav" aria-label="Main navigation">
+                    {NAV_LINKS.map((item) => (
                         <button
-                            key={cuisine}
+                            key={item}
                             type="button"
-                            role="tab"
-                            aria-selected={selectedCuisine === cuisine}
-                            className={`home-chip ${
-                                selectedCuisine === cuisine ? "home-chip--active" : ""
+                            className={`home-subnav-link ${
+                                activeNav === item ? "home-subnav-link--active" : ""
                             }`}
-                            onClick={() => setSelectedCuisine(cuisine)}
+                            onClick={() => setActiveNav(item)}
                         >
-                            {cuisine}
+                            {item}
                         </button>
                     ))}
+                </nav>
+            </header>
+
+            {/* Split Hero Section */}
+            <section className="home-hero">
+                <div className="home-hero-left">
+                    <div className="home-eyebrow">
+                        <span aria-hidden="true">🎓</span> STUDENT &amp; WORKING PROFESSIONAL SPECIAL • FLAT 15% OFF
+                    </div>
+
+                    <h1 className="home-title">
+                        Fresh Home-Style Meals &amp; Subscriptions Delivered Daily
+                    </h1>
+
+                    <p className="home-subtitle">
+                        Delicious on-demand food delivery or flexible monthly meal plans
+                        starting at just ₹79/meal. Home-cooked flavor, zero delivery fees on
+                        subscriptions.
+                    </p>
+
+                    <form className="home-address-form" onSubmit={handleAddressSubmit}>
+                        <div className="home-address-input-wrap">
+                            <svg className="home-address-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M12 21s-6-5.7-6-10a6 6 0 1 1 12 0c0 4.3-6 10-6 10Z" />
+                                <circle cx="12" cy="11" r="2" />
+                            </svg>
+                            <input
+                                type="text"
+                                className="home-address-input"
+                                placeholder="Enter your delivery address (hostel, PG, office, or home...)"
+                                value={address}
+                                onChange={(e) => setAddress(e.target.value)}
+                            />
+                        </div>
+                        <button type="submit" className="home-address-btn">
+                            Find Food &amp; Plans <span aria-hidden="true">→</span>
+                        </button>
+                    </form>
+
+                    <div className="home-trust-row">
+            <span className="home-trust-item">
+              <span className="home-check">✓</span> 300+ Verified Kitchens
+            </span>
+                        <span className="home-trust-dot">•</span>
+                        <span className="home-trust-item">
+              <span className="home-check">✓</span> Pause/Skip Anytime
+            </span>
+                        <span className="home-trust-dot">•</span>
+                        <span className="home-trust-item">
+              <span className="home-check">✓</span> Delivered in 20–30 mins
+            </span>
+                    </div>
                 </div>
-            )}
 
-            {/* Section Title */}
-            <div className="home-section-head">
-                <h2 className="home-section-title">Restaurants</h2>
-                {!loading && !error && (
-                    <span className="home-result-count">
-            {filteredRestaurants.length}{" "}
-                        {filteredRestaurants.length === 1 ? "result" : "results"}
-          </span>
-                )}
-            </div>
+                <div className="home-hero-right">
+                    <img
+                        src={HERO_IMAGE}
+                        alt="Fresh Indian thali, biryani, curries, and mango lassi"
+                        className="home-hero-img"
+                    />
+                </div>
+            </section>
 
-            {/* Loading Skeletons */}
-            {loading && (
-                <div className="home-grid">
-                    {[1, 2, 3].map((n) => (
-                        <div key={n} className="home-card home-card-skeleton">
-                            <div className="home-skel-media" />
-                            <div className="home-skel-body">
-                                <div className="home-skel-line home-skel-line--lg" />
-                                <div className="home-skel-line home-skel-line--md" />
-                                <div className="home-skel-line home-skel-line--sm" />
-                                <div className="home-skel-line home-skel-line--sm" />
+            {/* Order Mode Cards */}
+            <section className="home-modes-section">
+                <h2 className="home-section-title">How would you like to order today?</h2>
+
+                <div className="home-modes-grid">
+                    {ORDER_MODES.map((mode) => (
+                        <article
+                            key={mode.id}
+                            className={`home-mode-card ${
+                                mode.featured ? "home-mode-card--featured" : ""
+                            }`}
+                        >
+                            {mode.badge && (
+                                <span className="home-mode-badge">{mode.badge}</span>
+                            )}
+
+                            <div className="home-mode-icon" aria-hidden="true">
+                                {renderModeIcon(mode.icon)}
+                            </div>
+
+                            <div className="home-mode-content">
+                                <h3 className="home-mode-title">{mode.title}</h3>
+                                <p className="home-mode-desc">{mode.description}</p>
+
+                                {mode.featured ? (
+                                    <button
+                                        type="button"
+                                        className="home-mode-btn-solid"
+                                        onClick={() => showToast(`Selected: ${mode.title}`)}
+                                    >
+                                        {mode.cta} <span aria-hidden="true">→</span>
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="home-mode-btn-link"
+                                        onClick={() => showToast(`Selected: ${mode.title}`)}
+                                    >
+                                        {mode.cta} <span aria-hidden="true">→</span>
+                                    </button>
+                                )}
+                            </div>
+                        </article>
+                    ))}
+                </div>
+            </section>
+
+            {/* Why FoodBox Footer Strip */}
+            <section className="home-why-strip">
+                <h2 className="home-why-title">Why FoodBox?</h2>
+                <div className="home-why-grid">
+                    {WHY_FEATURES.map((feat) => (
+                        <div key={feat.title} className="home-why-item">
+              <span className="home-why-icon" aria-hidden="true">
+                {renderWhyIcon(feat.icon)}
+              </span>
+                            <div>
+                                <div className="home-why-item-title">{feat.title}</div>
+                                <div className="home-why-item-sub">{feat.subtitle}</div>
                             </div>
                         </div>
                     ))}
                 </div>
-            )}
+            </section>
 
-            {/* Error State */}
-            {!loading && error && (
-                <div className="home-state-card">
-                    <div className="home-state-icon" aria-hidden="true">
-                        !
-                    </div>
-                    <h3 className="home-state-title">Unable to load restaurants</h3>
-                    <p className="home-state-text">
-                        {error} Make sure your API gateway and restaurant-menu service are
-                        running.
-                    </p>
-                    <button
-                        type="button"
-                        className="home-retry-btn"
-                        onClick={handleRetry}
-                    >
-                        Try Again
-                    </button>
-                </div>
-            )}
-
-            {/* Empty State */}
-            {!loading && !error && filteredRestaurants.length === 0 && (
-                <div className="home-state-card">
-                    <div className="home-state-icon" aria-hidden="true">
-                        <svg
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <circle cx="11" cy="11" r="8" />
-                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                        </svg>
-                    </div>
-                    <h3 className="home-state-title">
-                        {hasActiveFilters
-                            ? "No matches found"
-                            : "No restaurants available yet"}
-                    </h3>
-                    <p className="home-state-text">
-                        {hasActiveFilters
-                            ? "Try a different keyword or clear your active filters."
-                            : "Restaurants will appear here as soon as they are added to the database."}
-                    </p>
-                    {hasActiveFilters && (
-                        <button
-                            type="button"
-                            className="home-retry-btn"
-                            onClick={() => {
-                                setSearch("");
-                                setSelectedCuisine("All");
-                            }}
-                        >
-                            Clear Filters
-                        </button>
-                    )}
-                </div>
-            )}
-
-            {/* Restaurant Cards */}
-            {!loading && !error && filteredRestaurants.length > 0 && (
-                <div className="home-grid">
-                    {filteredRestaurants.map((r) => {
-                        const fullMenu = Array.isArray(r.displayMenu) ? r.displayMenu : [];
-                        const isExpanded = Boolean(expandedMenus[r.id]) || search.trim() !== "";
-                        const visibleMenu = isExpanded
-                            ? fullMenu
-                            : fullMenu.slice(0, MENU_PREVIEW_COUNT);
-                        const hiddenCount = fullMenu.length - visibleMenu.length;
-                        const showFallback = !r.image || failedImages[r.id];
-                        const cuisine = r.cuisine || r.category;
-
-                        return (
-                            <article className="home-card" key={r.id}>
-                                <div className="home-card-media">
-                                    {showFallback ? (
-                                        <div className="home-img-fallback" aria-hidden="true">
-                                            <svg
-                                                width="40"
-                                                height="40"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                strokeWidth="1.6"
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            >
-                                                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
-                                                <path d="M7 2v20" />
-                                                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-                                            </svg>
-                                        </div>
-                                    ) : (
-                                        <img
-                                            className="home-card-img"
-                                            src={r.image}
-                                            alt={r.name}
-                                            loading="lazy"
-                                            onError={() =>
-                                                setFailedImages((prev) => ({ ...prev, [r.id]: true }))
-                                            }
-                                        />
-                                    )}
-                                    <div className="home-card-img-overlay" />
-
-                                    <div className="home-media-badges">
-                                        {r.rating != null && (
-                                            <span className="home-badge home-badge--rating">
-                        ★ {r.rating}
-                      </span>
-                                        )}
-                                        <span className="home-badge home-badge--light">
-                      {r.deliveryTime || `${r.menu?.length || 0} dishes`}
-                    </span>
-                                    </div>
-                                </div>
-
-                                <div className="home-card-body">
-                                    <div className="home-card-header">
-                                        <h3 className="home-card-title">{r.name}</h3>
-                                        {cuisine && <span className="home-card-meta">{cuisine}</span>}
-                                    </div>
-                                    {r.description && (
-                                        <p className="home-card-desc">{r.description}</p>
-                                    )}
-
-                                    <div className="home-menu-section">
-                                        <div className="home-menu-header">
-                                            <span className="home-menu-label">Menu</span>
-                                            {fullMenu.length > 0 && (
-                                                <span className="home-menu-count">
-                          {fullMenu.length} items
-                        </span>
-                                            )}
-                                        </div>
-
-                                        {fullMenu.length === 0 ? (
-                                            <p className="home-menu-empty">Menu coming soon.</p>
-                                        ) : (
-                                            <div className="home-menu-list">
-                                                {visibleMenu.map((item) => {
-                                                    const itemKey = `${r.id}-${item.id}`;
-                                                    const isAdded = Boolean(addedItems[itemKey]);
-                                                    const vegFlag = getVegFlag(item);
-
-                                                    return (
-                                                        <div key={item.id} className="home-dish-row">
-                                                            <div className="home-dish-info">
-                                                                <div className="home-dish-name-wrap">
-                                                                    {vegFlag !== null && (
-                                                                        <span
-                                                                            className={`home-veg-dot ${
-                                                                                vegFlag
-                                                                                    ? "home-veg-dot--veg"
-                                                                                    : "home-veg-dot--nonveg"
-                                                                            }`}
-                                                                            title={vegFlag ? "Vegetarian" : "Non-veg"}
-                                                                        />
-                                                                    )}
-                                                                    <span className="home-dish-name">
-                                    {item.name}
-                                  </span>
-                                                                </div>
-                                                                {item.description && (
-                                                                    <span className="home-dish-desc">
-                                    {item.description}
-                                  </span>
-                                                                )}
-                                                            </div>
-
-                                                            <div className="home-dish-actions">
-                                <span className="home-dish-price">
-                                  ₹{formatPrice(item.price)}
-                                </span>
-                                                                <button
-                                                                    type="button"
-                                                                    className={`home-add-btn ${
-                                                                        isAdded ? "home-add-btn--added" : ""
-                                                                    }`}
-                                                                    onClick={() => handleAdd(r.id, item)}
-                                                                >
-                                                                    {isAdded ? "✓ Added" : "+ Add"}
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        )}
-
-                                        {search.trim() === "" && fullMenu.length > MENU_PREVIEW_COUNT && (
-                                            <button
-                                                type="button"
-                                                className="home-expand-btn"
-                                                onClick={() => toggleMenu(r.id)}
-                                            >
-                                                {isExpanded
-                                                    ? "Show less"
-                                                    : `View ${hiddenCount} more ${
-                                                        hiddenCount === 1 ? "dish" : "dishes"
-                                                    }`}
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
-                            </article>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* Subtle Add-to-Cart Toast */}
-            {toast && (
+            {/* Toast Notification */}
+            {toastMessage && (
                 <div className="home-toast" role="status" aria-live="polite">
           <span className="home-toast-icon" aria-hidden="true">
             ✓
           </span>
-                    <span>{toast}</span>
+                    <span>{toastMessage}</span>
                 </div>
             )}
         </div>
     );
 }
-
-export default Home;
