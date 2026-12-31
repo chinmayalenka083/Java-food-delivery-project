@@ -43,3 +43,5 @@ yarn-error.*
 # Local Git metadata backups
 .git-*-backup/
 **/.git-*-backup/
+
+**/application-local.yml

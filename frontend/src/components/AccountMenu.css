@@ -1,0 +1,160 @@
+.account-menu {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.account-trigger {
+    display: flex;
+    align-items: center;
+    /* gap: 8px;
+    background: #fff5ef;
+    border: 1px solid #ffdcc7;
+    border-radius: 999px;
+    padding: 4px 12px 4px 4px;
+    cursor: pointer;
+    transition: background 0.2s ease; */
+
+    justify-content: center;
+    background: transparent;
+    border: 2px solid #ffdcc7;
+    border-radius: 50%;
+    padding: 2px;
+    cursor: pointer;
+    transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.account-trigger:hover {
+  /*  background: #ffe9dc;
+    border-color: #e8632a;
+    transform: scale(1.05); */
+
+    border-color: #e8632a;
+    transform: scale(1.04);
+}
+
+.account-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #e8632a;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.account-trigger-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+    max-width: 100px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 240px;
+    background: #ffffff;
+    border: 1px solid #f0e6df;
+    border-radius: 14px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+    padding: 12px;
+    z-index: 1000;
+}
+
+.account-info {
+    padding: 4px 6px 8px;
+}
+
+.account-name {
+    font-size: 15px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.account-email {
+    font-size: 13px;
+    color: #6b7280;
+    margin-top: 2px;
+    word-break: break-all;
+}
+
+.account-divider {
+    height: 1px;
+    background: #f3f4f6;
+    margin: 8px 0;
+}
+
+.account-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #374151;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.account-item:hover {
+    background: #f9fafb;
+}
+
+.logout-item {
+    color: #dc2626;
+}
+
+.logout-item:hover {
+    background: #fef2f2;
+}
+
+.edit-name-box input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 14px;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.edit-name-box input:focus {
+    border-color: #e8632a;
+}
+
+.edit-name-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.btn-save,
+.btn-cancel {
+    flex: 1;
+    padding: 6px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-save {
+    background: #e8632a;
+    color: #ffffff;
+}
+
+.btn-cancel {
+    background: #f3f4f6;
+    color: #374151;
+}
